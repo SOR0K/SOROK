@@ -1763,7 +1763,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!
  h.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=w.getBoundingClientRect(),pr=$('stage').getBoundingClientRect();dg={dx:e.clientX-r.left,dy:e.clientY-r.top,pr};w.style.transform='none';w.style.left=(r.left-pr.left)+'px';w.style.top=(r.top-pr.top)+'px';h.setPointerCapture(e.pointerId);e.preventDefault()});
  h.addEventListener('pointermove',e=>{if(!dg)return;const pr=dg.pr,W=w.offsetWidth,H=w.offsetHeight;w.style.left=cl(e.clientX-pr.left-dg.dx,-W+120,pr.width-120)+'px';w.style.top=cl(e.clientY-pr.top-dg.dy,0,pr.height-50)+'px'});
  h.addEventListener('pointerup',()=>dg=null)})();
-const APPVER='20261125-114109',BUILD='main';if(BUILD==='test')adminOn=true;
+const APPVER='20261129-083714',BUILD='main';if(BUILD==='test')adminOn=true;
 /* ===== 클라우드 계정 (Firebase) · 본섭·테섭에서 켜짐 (아티팩트 미리보기는 기기 계정) ===== */
 const CL=BUILD==='test'||BUILD==='main',VERIFY=BUILD==='main',TID=BUILD==='test',TDOM='@pbe.sorok.game';
 const FBK='AIzaSyASPfEvwyTI9HtXAQzXa3pydetYTBr7fjQ',FBDB='https://firestore.googleapis.com/v1/projects/sorok-77548/databases/(default)/documents';
@@ -1818,6 +1818,11 @@ const nameOk=n=>ulen(n)>=3&&ulen(n)<=16&&/^[\p{L}\p{N}](?:[\p{L}\p{N}\p{M} ._\-]
 const tagOk=t=>ulen(t)>=3&&ulen(t)<=5&&/^[\p{L}\p{N}\p{M}]+$/u.test(t);
 const NERR='이름은 3~16자예요 (모든 언어·숫자, 띄어쓰기·. _ - 가능)',TERR='태그는 3~5자예요 (모든 언어·숫자)';
 const rKey=(n,t)=>(n+'#'+t).normalize('NFC').toLocaleLowerCase();
+// 닉네임 금지어 (욕설 · 음란 · 운영자 사칭) · 앱과 같은 목록
+const BADW=["시발", "씨발", "씨바", "시바", "씨빨", "시빨", "쉬발", "ㅅㅂ", "ㅆㅂ", "ㅅ ㅂ", "병신", "븅신", "ㅂㅅ", "좆", "존나", "졸라", "ㅈㄴ", "지랄", "ㅈㄹ", "개새", "새끼", "섀끼", "썅", "씹", "니미", "느금", "엠창", "애미", "애비", "에미", "느개비", "닥쳐", "꺼져", "미친놈", "미친년", "또라이", "찐따", "장애인", "한남", "김치녀", "틀딱", "급식충", "일베", "메갈", "섹스", "섹1스", "야동", "보지", "자지", "봊", "잦", "성기", "강간", "창녀", "걸레", "딸딸", "자위", "꼴려", "꼴림", "후장", "젖", "빨통", "오르가", "사정해", "노출", "변태", "야사", "몸캠", "조건만남", "sex", "fuck", "fuk", "fck", "shit", "bitch", "porn", "dick", "pussy", "cock", "penis", "vagina", "boob", "nigger", "nigga", "whore", "slut", "cunt", "asshole", "rape", "hitler", "nazi", "hentai", "nude", "xxx", "milf", "horny", "faggot", "retard"],STAFFW=["운영자", "관리자", "운영진", "개발자", "공식", "admin", "sorok", "soroma", "moderator", "official", "staff", "system"],BADERR='쓸 수 없는 단어가 들어 있어요. 다른 닉네임으로 정해 주세요';
+const nkNorm=t=>{const m={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s','!':'i'};let o='';for(const c of t.toLowerCase()){if(m[c])o+=m[c];else if(/[a-z가-힣ㄱ-ㅣ]/.test(c))o+=c}return o};
+const nkStrip=t=>t.toLowerCase().replace(/[^a-z가-힣ㄱ-ㅣ]/g,'');
+const badNick=(n,t)=>{const raw=(n+t).toLowerCase().replace(/ /g,''),nn=[nkNorm(n),nkNorm(t),nkStrip(n),nkStrip(t)].join('|');if(BADW.some(w=>{const wn=nkNorm(w);return(wn&&nn.includes(wn))||raw.includes(w)}))return true;return nkNorm(n).startsWith('gm')||STAFFW.some(w=>nn.includes(w)||raw.includes(w))};
 const nickRow=(n,t)=>`<div class="lnrid"><input id="lnn" maxlength="16" placeholder="이름 (3~16자)" value="${pfEsc(n||'')}" autocomplete="off"><b>#</b><input id="lntg" maxlength="5" placeholder="${DTAG}" value="${pfEsc(t||'')}" autocomplete="off"></div><div class="lnhint">태그를 비우면 #${DTAG} · 모든 서버 공통</div>`;
 const nickOk=n=>/^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ._\-]{2,16}$/.test(n)&&n!=='.'&&n!=='..';
 const lnHero=`<div class="lnhero"><div class="lnlogo">SOROK</div><div class="lnsub">외계 기지 정복 전략</div></div>`;
@@ -1871,10 +1876,10 @@ if(CL){
   try{
   if(k==='tabL'||k==='back')lnLogin();else if(k==='tabN'||k==='new')lnCreate();else if(k==='tabI')lnInfo();
   else if(k==='login'){const em=v('lne'),pw=$('lnpw').value;if(!em)return er('이메일을 입력해 주세요');if(!pw)return er('비밀번호를 입력해 주세요');if(HAN.test(pw)){$('lnpw').value='';return er('비밀번호에 한글이 들어갔어요. 키보드를 영어로 바꿔서 다시 입력해 주세요')}er('로그인 중…');const j=await FB.idt('signInWithPassword',{email:em,password:pw,returnSecureToken:true});FB.ses={};FB.setTok(j);await cEnter($('lnrem').checked)}
-  else if(k==='create'){const em=v('lne'),pw=$('lnpw').value,pw2=$('lnpw2').value,n=normN(v('lnn')),tg=normN(v('lntg'))||DTAG;if(!em)return er('이메일을 입력해 주세요');if(HAN.test(pw))return er('비밀번호에는 한글을 쓸 수 없어요. 키보드를 영어로 바꿔 주세요');if(pw.length<6||pw.length>32)return er('비밀번호는 6~32자로 해 주세요');if(pw!==pw2)return er('비밀번호 확인이 달라요');if(!nameOk(n))return er(NERR);if(!tagOk(tg))return er(TERR);
+  else if(k==='create'){const em=v('lne'),pw=$('lnpw').value,pw2=$('lnpw2').value,n=normN(v('lnn')),tg=normN(v('lntg'))||DTAG;if(!em)return er('이메일을 입력해 주세요');if(HAN.test(pw))return er('비밀번호에는 한글을 쓸 수 없어요. 키보드를 영어로 바꿔 주세요');if(pw.length<6||pw.length>32)return er('비밀번호는 6~32자로 해 주세요');if(pw!==pw2)return er('비밀번호 확인이 달라요');if(!nameOk(n))return er(NERR);if(!tagOk(tg))return er(TERR);if(badNick(n,tg))return er(BADERR);
    er('가입 중…');const j=await FB.idt('signUp',{email:em,password:pw,returnSecureToken:true});FB.ses={};FB.setTok(j);try{await FB.idt('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:FB.ses.it})}catch(_){}await cEnter($('lnrem').checked,n+'#'+tg)}
   else if(k==='reset'){const em=v('lne');if(!em)return er('위 칸에 이메일을 먼저 입력해 주세요');await FB.idt('sendOobCode',{requestType:'PASSWORD_RESET',email:em});er('재설정 메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요')}
-  else if(k==='nickok'){const n=normN(v('lnn')),tg=normN(v('lntg'))||DTAG;if(VERIFY){if(!nameOk(n))return er(NERR);if(!tagOk(tg))return er(TERR)}else if(!nickOk(n))return er('닉네임은 2~16자 (한글·영문·숫자·. _ -)');er('확인 중…');const s=FB.ses,nid=encodeURIComponent(VERIFY?rKey(n,tg):n.toLowerCase());
+  else if(k==='nickok'){const n=normN(v('lnn')),tg=normN(v('lntg'))||DTAG;if(VERIFY){if(!nameOk(n))return er(NERR);if(!tagOk(tg))return er(TERR);if(badNick(n,tg))return er(BADERR)}else if(!nickOk(n))return er('닉네임은 2~16자 (한글·영문·숫자·. _ -)');er('확인 중…');const s=FB.ses,nid=encodeURIComponent(VERIFY?rKey(n,tg):n.toLowerCase());
    const cr=!VERIFY?'legacy':(s.an===n&&(s.at||DTAG)===tg?'ok':await cClaimNick(n,tg));if(cr==='taken')return er('이미 있는 이름#태그예요. 태그를 바꿔 보세요');if(cr.startsWith('fail'))return er('닉네임 등록 실패 ('+cr.slice(5)+')');
    if(cr==='legacy'){const g=await FB.fs('GET','servers/'+SRV+'/nicks/'+nid);if(g.ok&&g.j.fields&&g.j.fields.uid.stringValue!==s.uid)return er('이미 있는 닉네임이에요');
    if(!g.ok){const c=await FB.fs('POST','servers/'+SRV+'/nicks',{fields:{uid:{stringValue:s.uid},n:{stringValue:n}}},'documentId='+nid);if(!c.ok)return er(c.st===409?'이미 있는 닉네임이에요':'닉네임 등록 실패 ('+c.st+')')}}
